@@ -1,10 +1,10 @@
 {
-  "name": "feasibility-checker-mcp",
+  "name": "hackpath",
   "version": "0.1.0",
   "description": "MCP server that checks design feasibility and surfaces unofficial API workarounds via GitHub + web search.",
   "type": "module",
   "bin": {
-    "feasibility-mcp": "dist/index.js"
+    "hackpath": "dist/index.js"
   },
   "files": [
     "dist",

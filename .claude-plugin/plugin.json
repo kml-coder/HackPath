@@ -1,7 +1,7 @@
 {
-  "name": "feasibility-checker",
+  "name": "hackpath",
   "version": "0.1.0",
-  "description": "설계/아키텍처가 실제로 구현 가능한지 GitHub·웹을 뒤져 판정하고, 정석이 막혔을 때 다른 repo들이 쓴 우회법을 찾아준다.",
+  "description": "코딩 전에 그 설계가 실제로 되는지 GitHub·Stack Overflow·Hacker News를 병렬로 뒤져 판정하고, 정석이 막혔을 때 다른 사람들이 쓴 우회법을(지금도 되는지까지) 찾아준다.",
   "author": { "name": "kyungmin" },
   "mcpServers": "./.mcp.json"
 }

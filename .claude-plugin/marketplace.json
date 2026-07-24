@@ -1,11 +1,11 @@
 {
-  "name": "kyungmin-local",
+  "name": "hackpath",
   "owner": { "name": "kyungmin" },
   "plugins": [
     {
-      "name": "feasibility-checker",
+      "name": "hackpath",
       "source": "./",
-      "description": "설계 실현 가능성 판정 + 우회법 검색 (GitHub·웹). /feasibility 로 사용."
+      "description": "설계 실현 가능성 판정 + 우회법 검색 + 지금도 되는지 체크 (GitHub·StackOverflow·HN). /hackpath 로 사용."
     }
   ]
 }

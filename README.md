@@ -1,6 +1,8 @@
-# Feasibility Checker MCP
+# HackPath
 
 > 코딩을 시작하기 **전에**, 그 설계가 실제로 구현 가능한지 GitHub·Stack Overflow·Hacker News를 병렬로 뒤져 판정하고, 정석 경로가 막혔을 때 **다른 사람들이 쓴 우회법**을 (지금도 되는지까지 체크해서) 찾아주는 Claude Code 플러그인.
+>
+> 정석이 막힌 지점에서 "남들은 어떤 길로 갔나"를 찾아준다 — 그 우회 경로(hack path).
 
 AI 코딩 에이전트는 공식·합법 경로는 잘 알지만, 개발자들이 실제로 쓰는 비공식 API·우회·꼼수는 잘 모른다. 문서에 없고 커뮤니티에 흩어져 있기 때문이다. 이 플러그인이 그 갭을 메운다.
 
@@ -9,7 +11,7 @@ AI 코딩 에이전트는 공식·합법 경로는 잘 알지만, 개발자들�
 ## 무엇을 하나
 
 ```
-/feasibility Notion API로 블록 실시간 구독
+/hackpath Notion API로 블록 실시간 구독
 
 🔎 feasibility · "Notion API로 블록 실시간 구독"
 
@@ -115,23 +117,23 @@ AI 코딩 에이전트는 공식·합법 경로는 잘 알지만, 개발자들�
 Claude Code 플러그인으로:
 
 ```bash
-git clone <this-repo> feasibility-checker-mcp
-cd feasibility-checker-mcp
+git clone <this-repo> hackpath
+cd hackpath
 npm install        # 네이티브 컴파일 없음 (순수 JS)
 npm run build
 ```
 
 로컬 마켓플레이스로 등록:
 ```bash
-claude plugin marketplace add /절대경로/feasibility-checker-mcp
-claude plugin install feasibility-checker@<marketplace-name>
+claude plugin marketplace add /절대경로/hackpath
+claude plugin install hackpath@hackpath
 ```
 
 또는 MCP 서버로 직접 (`.mcp.json`):
 ```json
 {
   "mcpServers": {
-    "feasibility": { "command": "node", "args": ["/절대경로/dist/index.js"] }
+    "hackpath": { "command": "node", "args": ["/절대경로/dist/index.js"] }
   }
 }
 ```
@@ -143,8 +145,8 @@ claude plugin install feasibility-checker@<marketplace-name>
 ## 사용
 
 ```
-/feasibility <하려는 설계 한 문장>
-/feasibility-auth              # GitHub 로그인 (선택, 검색 빨라짐)
+/hackpath <하려는 설계 한 문장>
+/hackpath-auth              # GitHub 로그인 (선택, 검색 빨라짐)
 ```
 
 `refresh: true` 로 캐시 무시하고 새로 검색할 수 있다.
@@ -156,10 +158,10 @@ claude plugin install feasibility-checker@<marketplace-name>
 | 방법 | 설정 | rate limit |
 |---|---|---|
 | **없음 (기본)** | 아무것도 안 함 | 10 검색/분 (캐시 있어 실사용 충분) |
-| **OAuth (권장)** | `/feasibility-auth` → 브라우저 authorize 클릭 | 5000/시간 |
+| **OAuth (권장)** | `/hackpath-auth` → 브라우저 authorize 클릭 | 5000/시간 |
 | PAT | `.env` 에 `GITHUB_TOKEN=` | 5000/시간 |
 
-OAuth는 gh CLI처럼 동작한다 — 명령어 → 브라우저가 코드 미리 채워진 채로 열림 → **Authorize 클릭** → 끝. 토큰 복붙도, OAuth App 등록도 없다 (플러그인에 공개 client id가 내장됨). 토큰은 `~/.feasibility-mcp/token.json` 에 저장된다.
+OAuth는 gh CLI처럼 동작한다 — 명령어 → 브라우저가 코드 미리 채워진 채로 열림 → **Authorize 클릭** → 끝. 토큰 복붙도, OAuth App 등록도 없다 (플러그인에 공개 client id가 내장됨). 토큰은 `~/.hackpath/token.json` 에 저장된다.
 
 ---
 
@@ -171,7 +173,7 @@ GITHUB_TOKEN=          # PAT fallback
 BRAVE_API_KEY=         # 웹 검색 소스 (선택)
 ENABLE_YOUTUBE=        # "1" = YouTube 소스 켜기 (yt-dlp 필요)
 DISABLE_LLM=           # "1" = LLM 판정 끄고 규칙만
-CACHE_DB=              # 캐시 파일 경로 (기본 ~/.feasibility-mcp/cache.json)
+CACHE_DB=              # 캐시 파일 경로 (기본 ~/.hackpath/cache.json)
 ```
 
 `.env` 는 절대 커밋되지 않는다 (`.gitignore`). 토큰·키는 로그·출력에 남기지 않는다.
@@ -182,8 +184,8 @@ CACHE_DB=              # 캐시 파일 경로 (기본 ~/.feasibility-mcp/cache.j
 
 **하는 것:**
 - GitHub REST API (repo·issue·Actions 검색), Stack Exchange API, Hacker News Algolia API, (선택) Brave Search, (선택) yt-dlp 로컬 실행 — 전부 공개 데이터 읽기
-- 판정 결과를 로컬 JSON 파일에 캐시 (`~/.feasibility-mcp/cache.json`)
-- OAuth device flow 토큰을 로컬에 저장 (`~/.feasibility-mcp/token.json`, 권한 0600)
+- 판정 결과를 로컬 JSON 파일에 캐시 (`~/.hackpath/cache.json`)
+- OAuth device flow 토큰을 로컬에 저장 (`~/.hackpath/token.json`, 권한 0600)
 
 **하지 않는 것:**
 - 어떤 플랫폼에도 글을 쓰거나 수정하지 않음 (읽기 전용)
@@ -201,7 +203,7 @@ CACHE_DB=              # 캐시 파일 경로 (기본 ~/.feasibility-mcp/cache.j
 - [x] LLM 판정 (호스트 sampling) + 규칙 폴백
 - [x] 실행 없는 생사 체크 (활성/CI/실사용 신호/작동 경고)
 - [x] 우회법 라벨 (합법/ToS/법적위험)
-- [x] OAuth device flow 로그인 (`/feasibility-auth`)
+- [x] OAuth device flow 로그인 (`/hackpath-auth`)
 - [x] 자가 성장 JSON 캐시 (시드 + 학습)
 - [ ] 엔드포인트 직접 핑 (비공식 API 실제 생사 확인)
 - [ ] npm/PyPI 레지스트리 생사 체크

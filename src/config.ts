@@ -10,7 +10,7 @@ import { getStoredToken } from "./auth.js";
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 loadEnv({ path: join(projectRoot, ".env") });
 
-const defaultDbDir = join(homedir(), ".feasibility-mcp");
+const defaultDbDir = join(homedir(), ".hackpath");
 mkdirSync(defaultDbDir, { recursive: true });
 
 // Treat empty-string env vars (e.g. `CACHE_DB=` in .env) as unset.
@@ -21,7 +21,7 @@ const envOr = (v: string | undefined, fallback: string) =>
 // The plugin's own OAuth App client id (public, like gh CLI's baked id — NOT a
 // secret; device flow needs no client secret). Every user authenticates with
 // just `npm run auth` + a browser "authorize" click — nobody registers anything.
-// App: "feasibility-checker-mcp" (owner kml-coder), Device Flow enabled.
+// App: "hackpath" (owner kml-coder), Device Flow enabled.
 const DEFAULT_CLIENT_ID = "Ov23likW69Xq7L6MhfRm";
 
 export const config = {

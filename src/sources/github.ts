@@ -7,7 +7,7 @@ async function ghFetch(path: string, accept?: string): Promise<any> {
   const token = currentGithubToken();
   const headers: Record<string, string> = {
     Accept: accept ?? "application/vnd.github+json",
-    "User-Agent": "feasibility-checker-mcp",
+    "User-Agent": "hackpath",
     "X-GitHub-Api-Version": "2022-11-28",
   };
   if (token) headers.Authorization = `Bearer ${token}`;

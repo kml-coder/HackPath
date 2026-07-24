@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { homedir } from "node:os";
 
 // OAuth token from `npm run auth` (device flow) is stored here.
-export const TOKEN_PATH = join(homedir(), ".feasibility-mcp", "token.json");
+export const TOKEN_PATH = join(homedir(), ".hackpath", "token.json");
 
 /** Read the OAuth access token saved by the device-flow login, if any. */
 export function getStoredToken(): string {
