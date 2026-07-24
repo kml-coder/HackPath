@@ -1,7 +1,13 @@
-import "dotenv/config";
+import { config as loadEnv } from "dotenv";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
+
+// Load .env from the project root (one level up from dist/ or src/),
+// NOT from process.cwd() — Claude Code spawns us with an arbitrary cwd.
+const projectRoot = fileURLToPath(new URL("..", import.meta.url));
+loadEnv({ path: join(projectRoot, ".env") });
 
 const defaultDbDir = join(homedir(), ".feasibility-mcp");
 mkdirSync(defaultDbDir, { recursive: true });
