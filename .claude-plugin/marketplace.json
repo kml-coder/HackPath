@@ -1,0 +1,11 @@
+{
+  "name": "kyungmin-local",
+  "owner": { "name": "kyungmin" },
+  "plugins": [
+    {
+      "name": "feasibility-checker",
+      "source": "./",
+      "description": "설계 실현 가능성 판정 + 우회법 검색 (GitHub·웹). /feasibility 로 사용."
+    }
+  ]
+}

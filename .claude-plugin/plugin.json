@@ -1,0 +1,7 @@
+{
+  "name": "feasibility-checker",
+  "version": "0.1.0",
+  "description": "설계/아키텍처가 실제로 구현 가능한지 GitHub·웹을 뒤져 판정하고, 정석이 막혔을 때 다른 repo들이 쓴 우회법을 찾아준다.",
+  "author": { "name": "kyungmin" },
+  "mcpServers": "./.mcp.json"
+}
