@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { config } from "./config.js";
 import { FeasibilityResult, Workaround } from "./types.js";
-import { extract } from "./pipeline/extract.js";
+import { heuristicExtract, llmExtract } from "./pipeline/extract.js";
 import { collect } from "./pipeline/collect.js";
 import { decideVerdict } from "./pipeline/verdict.js";
 import { llmVerdict } from "./pipeline/llm.js";
@@ -36,19 +36,25 @@ server.tool(
       if (cached) return text(render(cached));
     }
 
-    const q = extract(description);
+    // Only use sampling when the host actually declared the capability —
+    // otherwise createMessage would hang until the 20s timeout on every call.
+    const hostSampling = !!server.server.getClientCapabilities()?.sampling;
+    const useLlm = !config.disableLlm && hostSampling;
+
+    const q = useLlm
+      ? await llmExtract(server.server, description)
+      : heuristicExtract(description);
     const signals = await collect(q);
 
     // P3: LLM verdict via host sampling; falls back to rules automatically.
-    const decision = config.disableLlm
-      ? { ...decideVerdict(signals), _llm: false }
-      : await (async () => {
+    const decision = useLlm
+      ? await (async () => {
           const before = decideVerdict(signals);
           const d = await llmVerdict(server.server, description, signals);
-          // crude "did the LLM actually change/produce something" flag
           const usedLlm = d.reasoning !== before.reasoning || d.verdict !== before.verdict;
           return { ...d, _llm: usedLlm };
-        })();
+        })()
+      : { ...decideVerdict(signals), _llm: false };
 
     const workarounds: Workaround[] = signals
       .filter((s) => WORKAROUND_RE.test(s.title + " " + s.snippet))
