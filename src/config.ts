@@ -33,7 +33,7 @@ export const config = {
   // just run `npm run auth` and click "authorize". Env can override for forks.
   githubClientId: envOr(process.env.GITHUB_CLIENT_ID, DEFAULT_CLIENT_ID),
   braveKey: envOr(process.env.BRAVE_API_KEY, ""),
-  dbPath: envOr(process.env.CACHE_DB, join(defaultDbDir, "cache.db")),
+  dbPath: envOr(process.env.CACHE_DB, join(defaultDbDir, "cache.json")),
   disableLlm: process.env.DISABLE_LLM === "1",
   // Opt-in YouTube source (needs yt-dlp on PATH). Off by default.
   enableYoutube: process.env.ENABLE_YOUTUBE === "1",

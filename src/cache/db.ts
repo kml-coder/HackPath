@@ -1,48 +1,56 @@
-import Database from "better-sqlite3";
+import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { FeasibilityResult } from "../types.js";
 import { config } from "../config.js";
 
-const db = new Database(config.dbPath);
-db.pragma("journal_mode = WAL");
-db.exec(`
-  CREATE TABLE IF NOT EXISTS cache (
-    key        TEXT PRIMARY KEY,
-    result     TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    seeded     INTEGER DEFAULT 0
-  );
-`);
+// Plain-JSON file cache — no native module, no compilation. Works everywhere
+// Node runs. Fine for the few-hundred-entry scale of a feasibility cache.
+
+interface Entry {
+  result: FeasibilityResult;
+  updated_at: string;
+  seeded: boolean;
+}
 
 const TTL_DAYS = 30;
+const path = config.dbPath;
+
+let store: Record<string, Entry> = load();
+
+function load(): Record<string, Entry> {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function persist(): void {
+  // Atomic write: temp file + rename, so a crash never corrupts the cache.
+  const tmp = `${path}.tmp`;
+  writeFileSync(tmp, JSON.stringify(store), "utf8");
+  renameSync(tmp, path);
+}
 
 export function cacheKey(raw: string): string {
   return raw.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 export function getCache(key: string): FeasibilityResult | null {
-  const row = db
-    .prepare("SELECT result, updated_at, seeded FROM cache WHERE key = ?")
-    .get(key) as { result: string; updated_at: string; seeded: number } | undefined;
-  if (!row) return null;
-
-  // Seeded entries never expire; live entries expire after TTL.
-  if (!row.seeded) {
-    const age = Date.now() - Date.parse(row.updated_at);
+  const e = store[key];
+  if (!e) return null;
+  if (!e.seeded) {
+    const age = Date.now() - Date.parse(e.updated_at);
     if (age > TTL_DAYS * 86_400_000) return null;
   }
-  const r = JSON.parse(row.result) as FeasibilityResult;
-  r.cachedAt = row.updated_at;
-  return r;
+  return { ...e.result, cachedAt: e.updated_at };
 }
 
 export function setCache(key: string, result: FeasibilityResult, seeded = false): void {
-  db.prepare(
-    `INSERT OR REPLACE INTO cache (key, result, updated_at, seeded) VALUES (?, ?, ?, ?)`
-  ).run(key, JSON.stringify(result), new Date().toISOString(), seeded ? 1 : 0);
+  store[key] = { result, updated_at: new Date().toISOString(), seeded };
+  persist();
 }
 
 export function countCache(): { total: number; seeded: number } {
-  const total = (db.prepare("SELECT COUNT(*) c FROM cache").get() as any).c;
-  const seeded = (db.prepare("SELECT COUNT(*) c FROM cache WHERE seeded = 1").get() as any).c;
-  return { total, seeded };
+  const entries = Object.values(store);
+  return { total: entries.length, seeded: entries.filter((e) => e.seeded).length };
 }
