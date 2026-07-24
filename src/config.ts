@@ -18,13 +18,20 @@ mkdirSync(defaultDbDir, { recursive: true });
 const envOr = (v: string | undefined, fallback: string) =>
   v && v.trim() ? v.trim() : fallback;
 
+// The plugin's own OAuth App client id (public, like gh CLI's baked id — NOT a
+// secret; device flow needs no client secret). Every user authenticates with
+// just `npm run auth` + a browser "authorize" click — nobody registers anything.
+// App: "feasibility-checker-mcp" (owner kml-coder), Device Flow enabled.
+const DEFAULT_CLIENT_ID = "Ov23likW69Xq7L6MhfRm";
+
 export const config = {
   // Token resolution: OAuth (device flow, `npm run auth`) > env fallback > none.
   // With no token the tool still works unauthenticated (lower GitHub rate limit).
   githubToken: getStoredToken() || envOr(process.env.GITHUB_TOKEN, ""),
-  // Public OAuth App client id for device flow (not a secret). Register once:
-  // GitHub Settings > Developer settings > OAuth Apps > enable Device Flow.
-  githubClientId: envOr(process.env.GITHUB_CLIENT_ID, ""),
+  // Public OAuth App client id for device flow (NOT a secret — like gh CLI's).
+  // Baked default = the plugin's own app; users never register anything, they
+  // just run `npm run auth` and click "authorize". Env can override for forks.
+  githubClientId: envOr(process.env.GITHUB_CLIENT_ID, DEFAULT_CLIENT_ID),
   braveKey: envOr(process.env.BRAVE_API_KEY, ""),
   dbPath: envOr(process.env.CACHE_DB, join(defaultDbDir, "cache.db")),
   disableLlm: process.env.DISABLE_LLM === "1",
