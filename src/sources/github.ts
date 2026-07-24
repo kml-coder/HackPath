@@ -113,6 +113,29 @@ export async function searchCode(keywords: string[]): Promise<Signal[]> {
   }
 }
 
+/**
+ * Zero-run liveness check: the repo's OWN latest GitHub Actions run.
+ * Their tests, run by GitHub — success/failure is objective proof of "works today"
+ * without us cloning or executing anything. Returns "none" if no CI configured.
+ */
+export async function repoCiStatus(
+  fullName: string
+): Promise<{ ciStatus: "success" | "failure" | "none"; ciDate?: string }> {
+  try {
+    const data = await ghFetch(
+      `/repos/${fullName}/actions/runs?per_page=1&status=completed`
+    );
+    const run = data.workflow_runs?.[0];
+    if (!run) return { ciStatus: "none" };
+    return {
+      ciStatus: run.conclusion === "success" ? "success" : "failure",
+      ciDate: run.updated_at,
+    };
+  } catch {
+    return { ciStatus: "none" };
+  }
+}
+
 /** Issues/PRs — where "not possible", "no webhook", "workaround" live. */
 export async function searchIssues(terms: string[]): Promise<Signal[]> {
   const query = buildQuery(terms);

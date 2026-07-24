@@ -20,6 +20,9 @@ export interface Signal {
   updatedAt?: string; // ISO date — for repos this is pushed_at (last code push)
   archived?: boolean; // repo archived = effectively dead
   openIssues?: number;
+  // Zero-run liveness enrichment (top repos only):
+  ciStatus?: "success" | "failure" | "none"; // latest GitHub Actions run result
+  ciDate?: string;
   markers?: string[]; // detected phrases e.g. ["no webhook", "workaround"]
 }
 

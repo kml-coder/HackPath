@@ -10,6 +10,7 @@ import { decideVerdict } from "./pipeline/verdict.js";
 import { llmVerdict } from "./pipeline/llm.js";
 import { classifyRisk, riskNote } from "./pipeline/classify.js";
 import { getCache, setCache, cacheKey, countCache } from "./cache/db.js";
+import { repoCiStatus } from "./sources/github.js";
 import { requestDeviceCode, pollForToken, openBrowser } from "./githubAuth.js";
 import { saveToken } from "./auth.js";
 import { repoLiveness, livenessBadge, brokenWarnings, hasLiveImplementation } from "./pipeline/liveness.js";
@@ -48,6 +49,9 @@ server.tool(
       ? await llmExtract(server.server, description)
       : heuristicExtract(description);
     const signals = await collect(q);
+
+    // Zero-run liveness enrichment: check GitHub Actions CI on the top repos.
+    await enrichCi(signals);
 
     // P3: LLM verdict via host sampling; falls back to rules automatically.
     const decision = useLlm
@@ -133,6 +137,22 @@ function text(t: string) {
   return { content: [{ type: "text" as const, text: t }] };
 }
 
+// Enrich the top few live repos with their latest CI result — objective
+// "works today?" proof without cloning/running. Bounded to 3 to spare rate limit.
+async function enrichCi(signals: FeasibilityResult["signals"]): Promise<void> {
+  const top = signals
+    .filter((s) => s.source === "github_repo" && repoLiveness(s) !== "dead")
+    .sort((a, b) => (b.repoStars ?? 0) - (a.repoStars ?? 0))
+    .slice(0, 3);
+  await Promise.allSettled(
+    top.map(async (s) => {
+      const { ciStatus, ciDate } = await repoCiStatus(s.title);
+      s.ciStatus = ciStatus;
+      s.ciDate = ciDate;
+    })
+  );
+}
+
 // Source display metadata (last30days-style: emoji + label per source).
 const SOURCE_META: Record<string, { emoji: string; label: string; rank: number }> = {
   github_repo: { emoji: "🐙", label: "GitHub repo", rank: 0 },
@@ -203,8 +223,10 @@ function render(r: FeasibilityResult): string {
       const meta = SOURCE_META[s.source] ?? { emoji: "•", label: s.source };
       const stars = s.repoStars != null ? ` ⭐${s.repoStars}` : "";
       const live = s.source === "github_repo" ? ` ${livenessBadge(repoLiveness(s))}` : "";
+      const ci =
+        s.ciStatus === "success" ? " ✅CI통과" : s.ciStatus === "failure" ? " ❌CI실패" : "";
       const hint = s.snippet ? ` — ${s.snippet.slice(0, 80)}` : "";
-      out += `- ${meta.emoji} [${meta.label}]${stars}${live} ${s.title}${hint}\n  ${s.url}\n`;
+      out += `- ${meta.emoji} [${meta.label}]${stars}${live}${ci} ${s.title}${hint}\n  ${s.url}\n`;
     }
     out += `\n힌트만 제공함. 🟢활성 우선, 실제 구현은 링크 열어 확인. 🔴방치는 안 될 확률 높음.\n`;
   } else {
