@@ -43,6 +43,6 @@ export const config = {
 // Log to stderr only — stdout is reserved for the MCP stdio transport.
 if (!config.githubToken) {
   console.error(
-    "[feasibility] no GitHub auth — running unauthenticated (10 search req/min). Run `npm run auth` to log in via browser."
+    "[hackpath] no GitHub auth — running unauthenticated (10 search req/min). Run `npm run auth` (or /hackpath-auth) to log in via browser."
   );
 }

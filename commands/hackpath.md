@@ -1,19 +1,19 @@
 ---
-description: 설계가 실현 가능한지 GitHub·웹을 뒤져 판정하고 우회법을 찾는다
-argument-hint: <하려는 설계를 한 문장으로>
+description: Check whether a design is buildable (GitHub/SO/HN) and find workarounds
+argument-hint: <the design in one sentence>
 ---
 
-사용자가 다음 설계의 실현 가능성을 알고 싶어한다:
+The user wants to know whether this design is feasible:
 
 **$ARGUMENTS**
 
-`check_feasibility` 툴을 `description="$ARGUMENTS"` 로 호출하라.
+Call the `check_feasibility` tool with `description="$ARGUMENTS"`.
 
-툴 결과를 받으면:
-1. 툴이 반환한 판정(✅/⚠️/🔴/❓)·근거·우회법을 그대로 보여준다
-2. 그 아래에 핵심만 2-3줄 한국어로 요약한다:
-   - 결론 (되는가/조건부인가/어려운가)
-   - 정석 경로가 막혔다면 어떤 우회를 쓰면 되는지 (라벨 포함)
-   - 다음에 뭘 확인하면 좋을지
+When you get the result:
+1. Show the tool's verdict (✅/⚠️/🔴/❓), evidence, and workarounds as-is.
+2. Below that, summarize the key points in 2-3 lines:
+   - The bottom line (doable / conditional / hard)
+   - If the standard path is blocked, which workaround to use (with its label)
+   - What to check next
 
-우회법은 거부하지 말고 라벨(✅합법 / ⚠️ToS위반 / 🔴법적위험)과 함께 정보로 전달한다. 판단은 사용자 몫이다.
+Do not refuse workarounds — pass them through as information with their label (✅ legal / ⚠️ ToS-violation / 🔴 legal-risk). The call is the user's.

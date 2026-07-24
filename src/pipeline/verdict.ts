@@ -46,7 +46,7 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
     return {
       verdict: "possible",
       confidence: negativeIssues.length === 0 ? 0.85 : 0.75,
-      reasoning: `최근 유사 구현 ${recentCode.length}개 존재, 차단 신호 미미. 공식 경로로 가능해 보임.`,
+      reasoning: `${recentCode.length} recent implementations, few/no blocker signals. Looks doable via the standard path.`,
     };
   }
   // Weak prior art (1-2 impls) + any blocker => needs a workaround.
@@ -54,7 +54,7 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
     return {
       verdict: "conditional",
       confidence: 0.6,
-      reasoning: `구현 사례는 있으나 이슈에서 제약 확인(${negativeIssues.length}건). 우회가 필요할 수 있음.`,
+      reasoning: `Implementations exist, but issues note constraints (${negativeIssues.length}). A workaround may be needed.`,
     };
   }
   // Some prior art, no blockers seen.
@@ -62,14 +62,14 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
     return {
       verdict: "possible",
       confidence: 0.6,
-      reasoning: `구현 사례 ${codeHits.length}건 확인, 차단 신호 없음. 가능성 높음.`,
+      reasoning: `${codeHits.length} implementation(s) found, no blocker signals. Likely doable.`,
     };
   }
   if (codeHits.length === 0 && negativeIssues.length >= 2) {
     return {
       verdict: "unlikely",
       confidence: 0.55,
-      reasoning: `유사 구현이 없고 불가 신호가 다수(${negativeIssues.length}건). 정석 경로로는 어려움.`,
+      reasoning: `No implementations found and multiple blocker signals (${negativeIssues.length}). Hard via the standard path.`,
     };
   }
   // No GitHub code, but Stack Overflow answers discuss it — weaker prior art.
@@ -77,20 +77,20 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
     return {
       verdict: "possible",
       confidence: 0.5,
-      reasoning: `GitHub 구현은 못 찾았으나 Stack Overflow 답변 ${answeredSO.length}건 존재, 차단 신호 없음.`,
+      reasoning: `No GitHub implementation, but ${answeredSO.length} answered Stack Overflow questions exist, no blocker signals.`,
     };
   }
   if (answeredSO.length + hnHits.length >= 1 && negativeIssues.length >= 1) {
     return {
       verdict: "conditional",
       confidence: 0.45,
-      reasoning: `커뮤니티 논의는 있으나 제약 신호(${negativeIssues.length}건) 확인. 우회 필요.`,
+      reasoning: `Community discussion exists but with constraint signals (${negativeIssues.length}). Workaround needed.`,
     };
   }
   return {
     verdict: "unknown",
     confidence: 0.3,
-    reasoning: "신호가 부족함. 수동 확인 권장.",
+    reasoning: "Not enough signal. Manual check recommended.",
   };
 }
 

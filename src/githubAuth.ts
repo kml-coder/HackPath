@@ -17,7 +17,7 @@ export interface DeviceCode {
 
 export async function requestDeviceCode(clientId: string): Promise<DeviceCode> {
   const data = await postJson(DEVICE_CODE_URL, { client_id: clientId, scope: "" });
-  if (!data.device_code) throw new Error(`device code 요청 실패: ${JSON.stringify(data)}`);
+  if (!data.device_code) throw new Error(`device code request failed: ${JSON.stringify(data)}`);
   return {
     device_code: data.device_code,
     user_code: data.user_code,

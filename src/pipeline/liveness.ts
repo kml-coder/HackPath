@@ -22,7 +22,7 @@ export function repoLiveness(s: Signal): Liveness {
 }
 
 export function livenessBadge(l: Liveness): string {
-  return { active: "🟢활성", stale: "🟡오래됨", dead: "🔴방치", unknown: "⚪미상" }[l];
+  return { active: "🟢active", stale: "🟡stale", dead: "🔴dead", unknown: "⚪unknown" }[l];
 }
 
 /** Scan all signals for "this no longer works" phrases (method-level warnings). */

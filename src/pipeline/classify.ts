@@ -23,8 +23,8 @@ export function classifyRisk(text: string): RiskLabel {
 
 export function riskNote(label: RiskLabel): string | undefined {
   if (label === "tos_violation")
-    return "대상 ToS가 금지할 수 있음 - 계정 밴 리스크 (민사 계약 위반, 형사 아님)";
+    return "May violate the target's ToS - account-ban risk (civil breach of contract, not criminal)";
   if (label === "legal_risk")
-    return "인증/DRM/비공개 데이터 접근 소지 - CFAA/DMCA 등 법적 위험. 알고 사용할 것";
+    return "May involve auth bypass / DRM / private data - legal risk (CFAA/DMCA). Use with awareness";
   return undefined;
 }
