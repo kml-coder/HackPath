@@ -11,6 +11,7 @@ export interface Signal {
     | "github_issue"
     | "stackoverflow"
     | "hackernews"
+    | "youtube"
     | "web";
   title: string;
   url: string;

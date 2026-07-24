@@ -22,6 +22,9 @@ export const config = {
   braveKey: envOr(process.env.BRAVE_API_KEY, ""),
   dbPath: envOr(process.env.CACHE_DB, join(defaultDbDir, "cache.db")),
   disableLlm: process.env.DISABLE_LLM === "1",
+  // Opt-in YouTube source (needs yt-dlp on PATH). Off by default.
+  enableYoutube: process.env.ENABLE_YOUTUBE === "1",
+  youtubeTimeoutMs: Number(process.env.YOUTUBE_TIMEOUT_MS) || 12_000,
 };
 
 // Log to stderr only — stdout is reserved for the MCP stdio transport.

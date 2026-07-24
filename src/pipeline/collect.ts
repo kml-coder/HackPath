@@ -2,6 +2,7 @@ import { ExtractedQuery, Signal } from "../types.js";
 import { searchRepos, searchIssues } from "../sources/github.js";
 import { stackOverflowSearch } from "../sources/stackoverflow.js";
 import { hackerNewsSearch } from "../sources/hackernews.js";
+import { youtubeSearch } from "../sources/youtube.js";
 import { webSearch } from "../sources/web.js";
 
 /** Fan out to all sources in parallel; failed sources drop to []. */
@@ -28,6 +29,7 @@ export async function collect(q: ExtractedQuery): Promise<Signal[]> {
     searchIssues(issueTerms),
     stackOverflowSearch(soTerms.length ? soTerms : q.keywords),
     hackerNewsSearch(q.entities.length ? q.entities : q.keywords),
+    youtubeSearch([...q.entities, q.capability].filter(Boolean).length ? [...q.entities, q.capability] : q.keywords),
     webSearch(`${q.entities.join(" ")} ${q.capability} possible`.trim()),
   ]);
 
@@ -36,7 +38,29 @@ export async function collect(q: ExtractedQuery): Promise<Signal[]> {
     if (r.status === "fulfilled") signals.push(...r.value);
     else console.error("[feasibility] source failed:", r.reason?.message ?? r.reason);
   }
-  return dedupe(signals);
+  return relevanceFilter(dedupe(signals), q);
+}
+
+// last30days-style relevance gate: drop signals that share no vocabulary with the
+// query. Cuts the "Notion API" -> random Japanese issue noise. Web/YouTube are
+// already query-shaped by their own search, so they bypass the gate.
+function relevanceFilter(signals: Signal[], q: ExtractedQuery): Signal[] {
+  const terms = new Set(
+    [...q.keywords, ...q.entities.flatMap((e) => e.toLowerCase().split(/\s+/))].filter(
+      (t) => t.length > 2
+    )
+  );
+  if (terms.size === 0) return signals;
+
+  return signals.filter((s) => {
+    if (s.source === "web" || s.source === "youtube") return true;
+    const hay = (s.title + " " + s.snippet).toLowerCase();
+    let hits = 0;
+    for (const t of terms) if (hay.includes(t)) hits++;
+    // repos/SO: 1 term ok (title is short). issues: require 2 (noisy long bodies).
+    const need = s.source === "github_issue" ? 2 : 1;
+    return hits >= need;
+  });
 }
 
 function dedupe(signals: Signal[]): Signal[] {

@@ -27,6 +27,21 @@ Claude Code는 "공식·합법 경로"는 잘 알지만, 개발자들이 실제�
 
 툴은 정보 제공자지 검열자 아님. 판단은 유저 몫.
 
+## 검색 소스 (병렬)
+
+| 소스 | 기본 | 무엇 |
+|---|---|---|
+| 🐙 GitHub repos | ON | 유사 구현 (별점순 + 최신순) |
+| 🐙 GitHub issues | ON | 제약·우회 언급 ("no webhook", "use X instead") |
+| 📚 Stack Overflow | ON | 우회법·가능성 Q&A |
+| 🟡 Hacker News | ON | 런칭·폐기 뉴스 |
+| ▶️ YouTube | **OFF** | 튜토리얼 (opt-in, yt-dlp 필요) |
+| 🌐 Web (Brave) | key 있으면 | 블로그·문서 |
+
+**YouTube 켜기:** 플러그인 `.env`에 `ENABLE_YOUTUBE=1` (yt-dlp가 PATH에 있어야 함). 끄려면 지우거나 `0`.
+
+깊은 코드 분석은 안 함 - **힌트 + 링크만** 준다. 실제 구현은 호스트 Claude가 링크를 따라가 확인한다.
+
 ## 상태
 
 - [ ] Phase 0 - 반증 인터뷰 5명 (건너뜀)
