@@ -115,11 +115,15 @@ function render(r: FeasibilityResult): string {
   }
 
   if (r.signals.length) {
-    out += `\n근거 (${r.signals.length}건, 상위 6):\n`;
-    for (const s of r.signals.slice(0, 6)) {
+    // These are POINTERS/HINTS, not full analysis — the host agent follows the
+    // links to see exactly how each repo/thread did it.
+    out += `\n이런 데서 이렇게 하더라 (링크 따라가서 확인, ${r.signals.length}건 중 상위 8):\n`;
+    for (const s of r.signals.slice(0, 8)) {
       const stars = s.repoStars != null ? ` ⭐${s.repoStars}` : "";
-      out += `- [${s.source}]${stars} ${s.title}\n  ${s.url}\n`;
+      const hint = s.snippet ? ` — ${s.snippet.slice(0, 90)}` : "";
+      out += `- [${s.source}]${stars} ${s.title}${hint}\n  ${s.url}\n`;
     }
+    out += `\n힌트만 제공함. 실제 구현은 위 링크를 열어 확인할 것.\n`;
   } else {
     out += `\n(근거 신호를 찾지 못함 - 수동 확인 권장)\n`;
   }

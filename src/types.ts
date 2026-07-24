@@ -5,7 +5,13 @@ export type RiskLabel = "legal" | "tos_violation" | "legal_risk";
 export type Verdict = "possible" | "conditional" | "unlikely" | "unknown";
 
 export interface Signal {
-  source: "github_repo" | "github_code" | "github_issue" | "web";
+  source:
+    | "github_repo"
+    | "github_code"
+    | "github_issue"
+    | "stackoverflow"
+    | "hackernews"
+    | "web";
   title: string;
   url: string;
   snippet: string;

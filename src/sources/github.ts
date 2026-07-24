@@ -3,9 +3,9 @@ import { config } from "../config.js";
 
 const GH = "https://api.github.com";
 
-async function ghFetch(path: string): Promise<any> {
+async function ghFetch(path: string, accept?: string): Promise<any> {
   const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
+    Accept: accept ?? "application/vnd.github+json",
     "User-Agent": "feasibility-checker-mcp",
     "X-GitHub-Api-Version": "2022-11-28",
   };
@@ -33,22 +33,44 @@ function buildQuery(terms: string[]): string {
   return cleaned.join(" ");
 }
 
-/** Similar projects — the strongest "someone built this" signal. */
+function mapRepo(r: any): Signal {
+  return {
+    source: "github_repo",
+    title: r.full_name,
+    url: r.html_url,
+    snippet: r.description ?? "",
+    repoStars: r.stargazers_count,
+    updatedAt: r.updated_at,
+  };
+}
+
+/**
+ * Similar projects — the strongest "someone built this" signal.
+ * Deeper: pulls BOTH the most-starred (quality/proven) and most-recently-updated
+ * (still-works-today) repos, then dedupes. Shallow single-sort misses one or the other.
+ */
 export async function searchRepos(keywords: string[]): Promise<Signal[]> {
   const query = buildQuery(keywords);
   if (!query) return [];
   const q = encodeURIComponent(query);
-  const data = await ghFetch(`/search/repositories?q=${q}&sort=updated&order=desc&per_page=5`);
-  return (data.items ?? []).map(
-    (r: any): Signal => ({
-      source: "github_repo",
-      title: r.full_name,
-      url: r.html_url,
-      snippet: r.description ?? "",
-      repoStars: r.stargazers_count,
-      updatedAt: r.updated_at,
-    })
-  );
+
+  const [byStars, byUpdated] = await Promise.allSettled([
+    ghFetch(`/search/repositories?q=${q}&sort=stars&order=desc&per_page=5`),
+    ghFetch(`/search/repositories?q=${q}&sort=updated&order=desc&per_page=4`),
+  ]);
+
+  const items: any[] = [];
+  if (byStars.status === "fulfilled") items.push(...(byStars.value.items ?? []));
+  if (byUpdated.status === "fulfilled") items.push(...(byUpdated.value.items ?? []));
+
+  const seen = new Set<string>();
+  const out: Signal[] = [];
+  for (const r of items) {
+    if (seen.has(r.full_name)) continue;
+    seen.add(r.full_name);
+    out.push(mapRepo(r));
+  }
+  return out;
 }
 
 /**
@@ -60,16 +82,27 @@ export async function searchCode(keywords: string[]): Promise<Signal[]> {
   if (!query || !config.githubToken) return [];
   const q = encodeURIComponent(query);
   try {
-    const data = await ghFetch(`/search/code?q=${q}&per_page=5`);
-    return (data.items ?? []).map(
-      (i: any): Signal => ({
+    // text-match media type returns the ACTUAL matching code fragments,
+    // not just the file path — this is the "deep" part: we read what the code does.
+    const data = await ghFetch(
+      `/search/code?q=${q}&per_page=5`,
+      "application/vnd.github.text-match+json"
+    );
+    return (data.items ?? []).map((i: any): Signal => {
+      const fragment =
+        (i.text_matches ?? [])
+          .map((m: any) => m.fragment)
+          .join(" … ")
+          .replace(/\s+/g, " ")
+          .slice(0, 400) || i.path || "";
+      return {
         source: "github_code",
         title: `${i.repository?.full_name ?? "?"}/${i.name}`,
         url: i.html_url,
-        snippet: i.path ?? "",
+        snippet: fragment,
         repoStars: i.repository?.stargazers_count,
-      })
-    );
+      };
+    });
   } catch {
     // Code search is flaky / heavily rate-limited; degrade gracefully.
     return [];

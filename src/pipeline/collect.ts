@@ -1,5 +1,7 @@
 import { ExtractedQuery, Signal } from "../types.js";
-import { searchRepos, searchCode, searchIssues } from "../sources/github.js";
+import { searchRepos, searchIssues } from "../sources/github.js";
+import { stackOverflowSearch } from "../sources/stackoverflow.js";
+import { hackerNewsSearch } from "../sources/hackernews.js";
 import { webSearch } from "../sources/web.js";
 
 /** Fan out to all sources in parallel; failed sources drop to []. */
@@ -15,10 +17,17 @@ export async function collect(q: ExtractedQuery): Promise<Signal[]> {
     ? [...q.entities, ...intentKeywords.slice(0, 1)]
     : q.keywords.slice(0, 3);
 
+  // Fan out to every source in parallel (last30days-style multi-source sweep).
+  // Goal is HINTS + LINKS, not deep code analysis — the host Claude follows the
+  // links itself. So we skip GitHub code-content search (slow + rate-limited) and
+  // collect lightweight pointers: repos, issues, Stack Overflow, Hacker News.
+  const soTerms = [...q.entities, ...intentKeywords.slice(0, 3)].filter(Boolean);
+
   const results = await Promise.allSettled([
     searchRepos(repoTerms),
-    searchCode(q.keywords),
     searchIssues(issueTerms),
+    stackOverflowSearch(soTerms.length ? soTerms : q.keywords),
+    hackerNewsSearch(q.entities.length ? q.entities : q.keywords),
     webSearch(`${q.entities.join(" ")} ${q.capability} possible`.trim()),
   ]);
 

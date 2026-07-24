@@ -21,10 +21,17 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
   );
   const issues = signals.filter((s) => s.source === "github_issue");
 
+  // Discussion sources (Stack Overflow answers, HN threads) = independent prior art.
+  const answeredSO = signals.filter(
+    (s) => s.source === "stackoverflow" && (s.markers ?? []).includes("answered")
+  );
+  const hnHits = signals.filter((s) => s.source === "hackernews");
+
   const recentCode = codeHits.filter(
     (s) => s.updatedAt && Date.now() - Date.parse(s.updatedAt) < YEAR_MS
   );
-  const negativeIssues = issues.filter((s) =>
+  // Scan blockers across ALL sources, not just GitHub issues (SO answers say "not possible" too).
+  const negativeIssues = signals.filter((s) =>
     NEGATIVE.some((n) => (s.title + " " + s.snippet).toLowerCase().includes(n))
   );
 
@@ -57,6 +64,21 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
       verdict: "unlikely",
       confidence: 0.55,
       reasoning: `유사 구현이 없고 불가 신호가 다수(${negativeIssues.length}건). 정석 경로로는 어려움.`,
+    };
+  }
+  // No GitHub code, but Stack Overflow answers discuss it — weaker prior art.
+  if (answeredSO.length >= 2 && negativeIssues.length === 0) {
+    return {
+      verdict: "possible",
+      confidence: 0.5,
+      reasoning: `GitHub 구현은 못 찾았으나 Stack Overflow 답변 ${answeredSO.length}건 존재, 차단 신호 없음.`,
+    };
+  }
+  if (answeredSO.length + hnHits.length >= 1 && negativeIssues.length >= 1) {
+    return {
+      verdict: "conditional",
+      confidence: 0.45,
+      reasoning: `커뮤니티 논의는 있으나 제약 신호(${negativeIssues.length}건) 확인. 우회 필요.`,
     };
   }
   return {
