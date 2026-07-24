@@ -15,6 +15,15 @@ export function getStoredToken(): string {
   }
 }
 
+/** Fresh token for each request: stored OAuth token > GITHUB_TOKEN env > "".
+ * Read live (not cached) so a mid-session /feasibility-auth login applies at once. */
+export function currentGithubToken(): string {
+  const stored = getStoredToken();
+  if (stored) return stored;
+  const env = (process.env.GITHUB_TOKEN ?? "").trim();
+  return env;
+}
+
 export function saveToken(accessToken: string): void {
   writeFileSync(
     TOKEN_PATH,

@@ -1,15 +1,16 @@
 import { Signal } from "../types.js";
-import { config } from "../config.js";
+import { currentGithubToken } from "../auth.js";
 
 const GH = "https://api.github.com";
 
 async function ghFetch(path: string, accept?: string): Promise<any> {
+  const token = currentGithubToken();
   const headers: Record<string, string> = {
     Accept: accept ?? "application/vnd.github+json",
     "User-Agent": "feasibility-checker-mcp",
     "X-GitHub-Api-Version": "2022-11-28",
   };
-  if (config.githubToken) headers.Authorization = `Bearer ${config.githubToken}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${GH}${path}`, { headers });
   if (res.status === 403 || res.status === 429) {
@@ -79,7 +80,7 @@ export async function searchRepos(keywords: string[]): Promise<Signal[]> {
  */
 export async function searchCode(keywords: string[]): Promise<Signal[]> {
   const query = buildQuery(keywords);
-  if (!query || !config.githubToken) return [];
+  if (!query || !currentGithubToken()) return [];
   const q = encodeURIComponent(query);
   try {
     // text-match media type returns the ACTUAL matching code fragments,

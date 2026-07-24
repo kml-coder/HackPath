@@ -10,6 +10,8 @@ import { decideVerdict } from "./pipeline/verdict.js";
 import { llmVerdict } from "./pipeline/llm.js";
 import { classifyRisk, riskNote } from "./pipeline/classify.js";
 import { getCache, setCache, cacheKey, countCache } from "./cache/db.js";
+import { requestDeviceCode, pollForToken, openBrowser } from "./githubAuth.js";
+import { saveToken } from "./auth.js";
 
 const server = new McpServer({ name: "feasibility-checker", version: "0.1.0" });
 
@@ -76,6 +78,39 @@ server.tool(
 
     setCache(key, result);
     return text(render(result));
+  }
+);
+
+// GitHub login via device flow — browser opens with the code pre-filled,
+// user just clicks "Authorize". No terminal, no token paste, no registration.
+server.tool(
+  "github_login",
+  "GitHub OAuth 로그인(device flow). 브라우저가 코드 미리 채워진 채로 열리고 사용자가 Authorize만 누르면 됨. 검색 rate limit이 10/분 → 5000/시간으로 올라간다. /feasibility-auth 로 호출.",
+  {},
+  async () => {
+    const clientId = config.githubClientId;
+    if (!clientId) {
+      return text("OAuth App client id 미설정. GITHUB_CLIENT_ID 필요.");
+    }
+    try {
+      const dc = await requestDeviceCode(clientId);
+      const authUrl = dc.verification_uri_complete || dc.verification_uri;
+      openBrowser(authUrl);
+      const token = await pollForToken(clientId, dc.device_code, dc.interval, 100_000);
+      if (token) {
+        saveToken(token);
+        return text(
+          `✅ GitHub 로그인 완료. 이제 인증된 검색 (5000/시간).\n` +
+            `다음 check_feasibility 부터 바로 적용됨.`
+        );
+      }
+      return text(
+        `⏳ 아직 승인 안 됨. 브라우저에서 코드 ${dc.user_code} 로 Authorize 누른 뒤 /feasibility-auth 다시 실행.\n` +
+          `URL: ${dc.verification_uri}`
+      );
+    } catch (e: any) {
+      return text(`로그인 실패: ${e?.message ?? e}`);
+    }
   }
 );
 
