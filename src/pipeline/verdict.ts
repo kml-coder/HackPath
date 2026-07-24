@@ -1,4 +1,5 @@
 import { Signal, Verdict } from "../types.js";
+import { repoLiveness } from "./liveness.js";
 
 const NEGATIVE = [
   "not possible", "impossible", "no official", "no native", "deprecated",
@@ -27,8 +28,13 @@ export function decideVerdict(signals: Signal[]): VerdictDecision {
   );
   const hnHits = signals.filter((s) => s.source === "hackernews");
 
+  // "possible" should rest on LIVE prior art — exclude archived/dead repos so a
+  // pile of abandoned projects doesn't read as "this works today".
   const recentCode = codeHits.filter(
-    (s) => s.updatedAt && Date.now() - Date.parse(s.updatedAt) < YEAR_MS
+    (s) =>
+      s.updatedAt &&
+      Date.now() - Date.parse(s.updatedAt) < YEAR_MS &&
+      repoLiveness(s) !== "dead"
   );
   // Scan blockers across ALL sources, not just GitHub issues (SO answers say "not possible" too).
   const negativeIssues = signals.filter((s) =>

@@ -12,6 +12,7 @@ import { classifyRisk, riskNote } from "./pipeline/classify.js";
 import { getCache, setCache, cacheKey, countCache } from "./cache/db.js";
 import { requestDeviceCode, pollForToken, openBrowser } from "./githubAuth.js";
 import { saveToken } from "./auth.js";
+import { repoLiveness, livenessBadge, brokenWarnings, hasLiveImplementation } from "./pipeline/liveness.js";
 
 const server = new McpServer({ name: "feasibility-checker", version: "0.1.0" });
 
@@ -142,11 +143,16 @@ const SOURCE_META: Record<string, { emoji: string; label: string; rank: number }
   web: { emoji: "🌐", label: "Web", rank: 5 },
 };
 
-// rerank: proven prior art first — high-star repos, answered SO, then the rest.
+// rerank: LIVE proven prior art first — active repos, high stars, answered SO.
+// Dead/archived repos sink so a working alternative rises to the top.
 function rerank(signals: FeasibilityResult["signals"]): FeasibilityResult["signals"] {
   return [...signals].sort((a, b) => {
     const score = (s: (typeof signals)[number]) => {
       let v = 100 - (SOURCE_META[s.source]?.rank ?? 9) * 10;
+      const live = repoLiveness(s);
+      if (live === "active") v += 40;
+      else if (live === "dead") v -= 40;
+      else if (live === "stale") v -= 10;
       if (s.repoStars) v += Math.min(50, Math.log10(s.repoStars + 1) * 15);
       if ((s.markers ?? []).includes("answered")) v += 12;
       return v;
@@ -174,17 +180,33 @@ function render(r: FeasibilityResult): string {
     }
   }
 
+  // "still works today?" warnings — method-level broken signals.
+  const broken = brokenWarnings(r.signals);
+  if (broken.length) {
+    out += `\n⚠️ 작동 경고 (이 방법이 지금은 안 될 수 있음):\n`;
+    for (const s of broken.slice(0, 3)) {
+      out += `- ${s.title}\n  ${s.url}\n`;
+    }
+  }
+
   const ranked = rerank(r.signals);
+  const repoRanked = ranked.filter((s) => s.source === "github_repo");
+  const topLive = repoRanked.length ? repoLiveness(repoRanked[0]) : "unknown";
+  if (repoRanked.length && topLive !== "active" && hasLiveImplementation(r.signals)) {
+    out += `\n⚠️ 최상위 방법이 최근 활동 없음(${livenessBadge(topLive)}) - 아래 🟢활성 대안을 우선 확인.\n`;
+  }
+
   if (ranked.length) {
     // POINTERS/HINTS, not full analysis — the host agent follows the links.
     out += `\n이런 데서 이렇게 하더라 (링크 따라가서 확인, ${ranked.length}건 중 상위 8):\n`;
     for (const s of ranked.slice(0, 8)) {
       const meta = SOURCE_META[s.source] ?? { emoji: "•", label: s.source };
       const stars = s.repoStars != null ? ` ⭐${s.repoStars}` : "";
-      const hint = s.snippet ? ` — ${s.snippet.slice(0, 90)}` : "";
-      out += `- ${meta.emoji} [${meta.label}]${stars} ${s.title}${hint}\n  ${s.url}\n`;
+      const live = s.source === "github_repo" ? ` ${livenessBadge(repoLiveness(s))}` : "";
+      const hint = s.snippet ? ` — ${s.snippet.slice(0, 80)}` : "";
+      out += `- ${meta.emoji} [${meta.label}]${stars}${live} ${s.title}${hint}\n  ${s.url}\n`;
     }
-    out += `\n힌트만 제공함. 실제 구현은 위 링크를 열어 확인할 것.\n`;
+    out += `\n힌트만 제공함. 🟢활성 우선, 실제 구현은 링크 열어 확인. 🔴방치는 안 될 확률 높음.\n`;
   } else {
     out += `\n(근거 신호를 찾지 못함 - 수동 확인 권장)\n`;
   }

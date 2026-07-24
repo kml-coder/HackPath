@@ -17,9 +17,13 @@ export interface Signal {
   url: string;
   snippet: string;
   repoStars?: number;
-  updatedAt?: string; // ISO date
+  updatedAt?: string; // ISO date — for repos this is pushed_at (last code push)
+  archived?: boolean; // repo archived = effectively dead
+  openIssues?: number;
   markers?: string[]; // detected phrases e.g. ["no webhook", "workaround"]
 }
+
+export type Liveness = "active" | "stale" | "dead" | "unknown";
 
 export interface Workaround {
   summary: string;

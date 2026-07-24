@@ -41,7 +41,10 @@ function mapRepo(r: any): Signal {
     url: r.html_url,
     snippet: r.description ?? "",
     repoStars: r.stargazers_count,
-    updatedAt: r.updated_at,
+    // pushed_at = last actual code push; better "still worked on?" signal than updated_at.
+    updatedAt: r.pushed_at ?? r.updated_at,
+    archived: r.archived === true,
+    openIssues: r.open_issues_count,
   };
 }
 
