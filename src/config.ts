@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
+import { getStoredToken } from "./auth.js";
 
 // Load .env from the project root (one level up from dist/ or src/),
 // NOT from process.cwd() — Claude Code spawns us with an arbitrary cwd.
@@ -18,7 +19,12 @@ const envOr = (v: string | undefined, fallback: string) =>
   v && v.trim() ? v.trim() : fallback;
 
 export const config = {
-  githubToken: envOr(process.env.GITHUB_TOKEN, ""),
+  // Token resolution: OAuth (device flow, `npm run auth`) > env fallback > none.
+  // With no token the tool still works unauthenticated (lower GitHub rate limit).
+  githubToken: getStoredToken() || envOr(process.env.GITHUB_TOKEN, ""),
+  // Public OAuth App client id for device flow (not a secret). Register once:
+  // GitHub Settings > Developer settings > OAuth Apps > enable Device Flow.
+  githubClientId: envOr(process.env.GITHUB_CLIENT_ID, ""),
   braveKey: envOr(process.env.BRAVE_API_KEY, ""),
   dbPath: envOr(process.env.CACHE_DB, join(defaultDbDir, "cache.db")),
   disableLlm: process.env.DISABLE_LLM === "1",
@@ -29,5 +35,7 @@ export const config = {
 
 // Log to stderr only — stdout is reserved for the MCP stdio transport.
 if (!config.githubToken) {
-  console.error("[feasibility] warn: GITHUB_TOKEN missing — GitHub search will be rate-limited/unauthenticated.");
+  console.error(
+    "[feasibility] no GitHub auth — running unauthenticated (10 search req/min). Run `npm run auth` to log in via browser."
+  );
 }

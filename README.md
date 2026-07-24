@@ -69,10 +69,23 @@ Claude Code는 "공식·합법 경로"는 잘 알지만, 개발자들이 실제�
 
 ```bash
 npm install
-cp .env.example .env      # GITHUB_TOKEN 넣기
 npm run build
 npm run dev               # MCP inspector로 로컬 테스트
 ```
+
+## GitHub 인증 (셋 중 하나, 안 해도 됨)
+
+| 방법 | 설정 | rate limit |
+|---|---|---|
+| **없음 (기본)** | 아무것도 안 함 | 10 검색/분 (캐시 있어 실사용 충분) |
+| **OAuth (권장)** | `npm run auth` → 브라우저 authorize 클릭 | 5000/시간 |
+| PAT (fallback) | `.env` 에 `GITHUB_TOKEN=` | 5000/시간 |
+
+**OAuth 방식 (토큰 복붙 없음):**
+1. 1회: [github.com/settings/developers](https://github.com/settings/developers) → OAuth Apps → New → **Enable Device Flow** 체크 → Client ID 복사
+2. `.env` 에 `GITHUB_CLIENT_ID=<복사한값>` (비밀 아님)
+3. `npm run auth` → 뜨는 코드 입력하고 authorize 클릭 → 끝
+4. 토큰은 `~/.feasibility-mcp/token.json` 에 저장, 이후 자동 사용
 
 Claude Code에 붙이기 (`.mcp.json`):
 ```json

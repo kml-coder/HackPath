@@ -15,7 +15,8 @@
     "start": "node dist/index.js",
     "dev": "npx @modelcontextprotocol/inspector npx tsx src/index.ts",
     "test": "vitest run",
-    "seed": "tsx src/cache/seed.ts"
+    "seed": "tsx src/cache/seed.ts",
+    "auth": "tsx src/authenticate.ts"
   },
   "keywords": [
     "mcp",
