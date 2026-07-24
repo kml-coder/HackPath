@@ -1,0 +1,40 @@
+// Shared types for the feasibility pipeline.
+
+export type RiskLabel = "legal" | "tos_violation" | "legal_risk";
+
+export type Verdict = "possible" | "conditional" | "unlikely" | "unknown";
+
+export interface Signal {
+  source: "github_repo" | "github_code" | "github_issue" | "web";
+  title: string;
+  url: string;
+  snippet: string;
+  repoStars?: number;
+  updatedAt?: string; // ISO date
+  markers?: string[]; // detected phrases e.g. ["no webhook", "workaround"]
+}
+
+export interface Workaround {
+  summary: string;
+  url: string;
+  label: RiskLabel;
+  note?: string;
+}
+
+export interface FeasibilityResult {
+  query: string;
+  verdict: Verdict;
+  confidence: number; // 0..1
+  reasoning: string;
+  signals: Signal[];
+  workarounds: Workaround[];
+  usedLlm: boolean;
+  cachedAt?: string; // set when served from cache
+}
+
+export interface ExtractedQuery {
+  raw: string;
+  keywords: string[];
+  entities: string[]; // service / product names
+  capability: string; // what the user wants to do
+}

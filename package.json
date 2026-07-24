@@ -1,0 +1,41 @@
+{
+  "name": "feasibility-checker-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that checks design feasibility and surfaces unofficial API workarounds via GitHub + web search.",
+  "type": "module",
+  "bin": {
+    "feasibility-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "npx @modelcontextprotocol/inspector npx tsx src/index.ts",
+    "test": "vitest run",
+    "seed": "tsx src/cache/seed.ts"
+  },
+  "keywords": [
+    "mcp",
+    "claude",
+    "feasibility",
+    "github",
+    "api"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "better-sqlite3": "^11.3.0",
+    "dotenv": "^16.4.5",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
