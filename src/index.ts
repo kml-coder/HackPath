@@ -13,7 +13,7 @@ import { getCache, setCache, cacheKey, countCache } from "./cache/db.js";
 import { repoCiStatus } from "./sources/github.js";
 import { requestDeviceCode, pollForToken, openBrowser } from "./githubAuth.js";
 import { saveToken } from "./auth.js";
-import { repoLiveness, livenessBadge, brokenWarnings, hasLiveImplementation } from "./pipeline/liveness.js";
+import { repoLiveness, livenessBadge, brokenWarnings, hasLiveImplementation, recentUsageSignal } from "./pipeline/liveness.js";
 
 const server = new McpServer({ name: "feasibility-checker", version: "0.1.0" });
 
@@ -200,7 +200,16 @@ function render(r: FeasibilityResult): string {
     }
   }
 
-  // "still works today?" warnings — method-level broken signals.
+  // The honest "does the workaround still run?" signal: most recent DATED human
+  // report. For bypasses this beats CI — CI mocks the target and can't see a block.
+  const usage = recentUsageSignal(r.signals);
+  if (usage) {
+    const when = usage.date ? usage.date.slice(0, 7) : "날짜미상";
+    const verd = usage.verdict === "works" ? "🟢 아직 작동" : "🔴 깨짐 보고";
+    out += `\n🕒 최근 실사용 신호: ${verd} (${when})\n  ${usage.url}\n`;
+  }
+
+  // Method-level broken signals (all dated reports, not just the latest).
   const broken = brokenWarnings(r.signals);
   if (broken.length) {
     out += `\n⚠️ 작동 경고 (이 방법이 지금은 안 될 수 있음):\n`;
@@ -223,8 +232,9 @@ function render(r: FeasibilityResult): string {
       const meta = SOURCE_META[s.source] ?? { emoji: "•", label: s.source };
       const stars = s.repoStars != null ? ` ⭐${s.repoStars}` : "";
       const live = s.source === "github_repo" ? ` ${livenessBadge(repoLiveness(s))}` : "";
+      // CI reflects the repo's CODE, not whether a bypass beats its live target.
       const ci =
-        s.ciStatus === "success" ? " ✅CI통과" : s.ciStatus === "failure" ? " ❌CI실패" : "";
+        s.ciStatus === "success" ? " 코드CI✅" : s.ciStatus === "failure" ? " 코드CI❌" : "";
       const hint = s.snippet ? ` — ${s.snippet.slice(0, 80)}` : "";
       out += `- ${meta.emoji} [${meta.label}]${stars}${live}${ci} ${s.title}${hint}\n  ${s.url}\n`;
     }
